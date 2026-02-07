@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VulnTracker — <%= pageTitle %></title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h1>Vuln<span>Tracker</span></h1>
+            <p>Pentest Manager</p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/"><span class="nav-icon">◈</span> Dashboard</a>
+            <a href="/vulns" class="active"><span class="nav-icon">⚑</span> Vulnerabilities</a>
+        </div>
+    </nav>
+
+    <main class="content">
+        <div class="page-header">
+            <div>
+                <h2>Vulnerabilities</h2>
+                <p>All reported findings</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('create-modal')">+ New Finding</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-bar">
+            <form method="GET" action="/vulns" class="filters-form">
+                <input type="text" name="search" class="input search-input" placeholder="Search findings..." value="<%= filters.search %>">
+                <select name="severity" class="input" onchange="this.form.submit()">
+                    <option value="">All Severities</option>
+                    <option value="critical" <%= filters.severity === 'critical' ? 'selected' : '' %>>Critical</option>
+                    <option value="high" <%= filters.severity === 'high' ? 'selected' : '' %>>High</option>
+                    <option value="medium" <%= filters.severity === 'medium' ? 'selected' : '' %>>Medium</option>
+                    <option value="low" <%= filters.severity === 'low' ? 'selected' : '' %>>Low</option>
+                    <option value="info" <%= filters.severity === 'info' ? 'selected' : '' %>>Info</option>
+                </select>
+                <select name="status" class="input" onchange="this.form.submit()">
+                    <option value="">All Statuses</option>
+                    <option value="open" <%= filters.status === 'open' ? 'selected' : '' %>>Open</option>
+                    <option value="in_progress" <%= filters.status === 'in_progress' ? 'selected' : '' %>>In Progress</option>
+                    <option value="resolved" <%= filters.status === 'resolved' ? 'selected' : '' %>>Resolved</option>
+                    <option value="false_positive" <%= filters.status === 'false_positive' ? 'selected' : '' %>>False Positive</option>
+                </select>
+                <button type="submit" class="btn btn-secondary">Filter</button>
+            </form>
+        </div>
+
+        <!-- Vuln Table -->
+        <div class="card">
+            <% if (vulns.length === 0) { %>
+                <p class="empty-text">No vulnerabilities match your filters.</p>
+            <% } else { %>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Severity</th>
+                            <th>Title</th>
+                            <th>Target</th>
+                            <th>Category</th>
+                            <th>CVSS</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% for (var i = 0; i < vulns.length; i++) { var v = vulns[i]; %>
+                            <tr>
+                                <td><span class="badge badge-<%= v.severity %>"><%= v.severity %></span></td>
+                                <td class="td-title"><a href="/vulns/<%= v.id %>"><%= v.title %></a></td>
+                                <td class="td-mono"><%= v.target %></td>
+                                <td><%= v.category %></td>
+                                <td class="td-mono"><%= v.cvss ? v.cvss.toFixed(1) : '—' %></td>
+                                <td><span class="status-tag status-<%= v.status %>"><%= getStatusLabel(v.status) %></span></td>
+                                <td class="td-date"><%= formatDate(v.createdAt) %></td>
+                                <td>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteVuln('<%= v.id %>', '<%= v.title.replace(/'/g, "\\'") %>')">Delete</button>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            <% } %>
+        </div>
+    </main>
+
+    <!-- Create Modal -->
+    <div class="modal-overlay" id="create-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Report New Vulnerability</h3>
+                <button class="modal-close" onclick="closeModal('create-modal')">×</button>
+            </div>
+            <form id="create-form" onsubmit="return submitNewVuln(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Title *</label>
+                        <input type="text" name="title" class="input" required placeholder="e.g. SQL Injection in /api/login">
+                    </div>
+                    <div class="form-group">
+                        <label>Severity *</label>
+                        <select name="severity" class="input" required>
+                            <option value="">Select...</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                            <option value="info">Info</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Target *</label>
+                        <input type="text" name="target" class="input" required placeholder="e.g. api.example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Category *</label>
+                        <input type="text" name="category" class="input" required placeholder="e.g. Injection, XSS, IDOR...">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>CVSS Score</label>
+                        <input type="number" name="cvss" class="input" step="0.1" min="0" max="10" placeholder="0.0 - 10.0">
+                    </div>
+                    <div class="form-group"></div>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" class="input" rows="3" placeholder="Detailed description of the vulnerability..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Steps to Reproduce</label>
+                    <textarea name="stepsToReproduce" class="input" rows="3" placeholder="1. Navigate to...\n2. Enter..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Remediation</label>
+                    <textarea name="remediation" class="input" rows="2" placeholder="Recommended fix..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Finding</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VulnTracker — <%= pageTitle %></title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h1>Vuln<span>Tracker</span></h1>
+            <p>Pentest Manager</p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/"><span class="nav-icon">◈</span> Dashboard</a>
+            <a href="/vulns" class="active"><span class="nav-icon">⚑</span> Vulnerabilities</a>
+        </div>
+    </nav>
+
+    <main class="content">
+        <div class="page-header">
+            <div>
+                <a href="/vulns" class="back-link">← Back to list</a>
+                <h2><%= vuln.title %></h2>
+                <p><%= vuln.target %> · <%= vuln.category %></p>
+            </div>
+            <div class="header-actions">
+                <select class="input" id="status-select" onchange="updateStatus('<%= vuln.id %>', this.value)">
+                    <option value="open" <%= vuln.status === 'open' ? 'selected' : '' %>>Open</option>
+                    <option value="in_progress" <%= vuln.status === 'in_progress' ? 'selected' : '' %>>In Progress</option>
+                    <option value="resolved" <%= vuln.status === 'resolved' ? 'selected' : '' %>>Resolved</option>
+                    <option value="false_positive" <%= vuln.status === 'false_positive' ? 'selected' : '' %>>False Positive</option>
+                </select>
+                <button class="btn btn-danger btn-sm" onclick="deleteVuln('<%= vuln.id %>', '<%= vuln.title.replace(/'/g, "\\'") %>')">Delete</button>
+            </div>
+        </div>
+
+        <div class="detail-meta">
+            <span class="badge badge-<%= vuln.severity %> badge-lg"><%= vuln.severity.toUpperCase() %></span>
+            <span class="status-tag status-<%= vuln.status %>"><%= getStatusLabel(vuln.status) %></span>
+            <% if (vuln.cvss) { %>
+                <span class="cvss-tag">CVSS <%= vuln.cvss.toFixed(1) %></span>
+            <% } %>
+            <span class="meta-date">Created: <%= formatDate(vuln.createdAt) %></span>
+            <span class="meta-date">Updated: <%= formatDate(vuln.updatedAt) %></span>
+        </div>
+
+        <div class="detail-grid">
+            <div class="card">
+                <div class="card-title">Description</div>
+                <div class="detail-text"><%= vuln.description || 'No description provided.' %></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Steps to Reproduce</div>
+                <pre class="detail-pre"><%= vuln.stepsToReproduce || 'No steps provided.' %></pre>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Remediation</div>
+                <div class="detail-text"><%= vuln.remediation || 'No remediation provided.' %></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VulnTracker — <%= pageTitle %></title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h1>Vuln<span>Tracker</span></h1>
+            <p>Pentest Manager</p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/" class="active"><span class="nav-icon">◈</span> Dashboard</a>
+            <a href="/vulns"><span class="nav-icon">⚑</span> Vulnerabilities</a>
+        </div>
+    </nav>
+
+    <main class="content">
+        <div class="page-header">
+            <h2>Dashboard</h2>
+            <p>Overview of findings across all targets</p>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-value"><%= stats.total %></div>
+                <div class="stat-label">Total Findings</div>
+            </div>
+            <div class="stat-card stat-danger">
+                <div class="stat-value"><%= stats.open %></div>
+                <div class="stat-label">Open</div>
+            </div>
+            <div class="stat-card stat-success">
+                <div class="stat-value"><%= stats.resolved %></div>
+                <div class="stat-label">Resolved</div>
+            </div>
+            <div class="stat-card stat-critical">
+                <div class="stat-value"><%= stats.bySeverity.critical %></div>
+                <div class="stat-label">Critical</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Severity Breakdown</div>
+                <div class="severity-bars">
+                    <% var sevs = ['critical', 'high', 'medium', 'low', 'info']; %>
+                    <% for (var i = 0; i < sevs.length; i++) { %>
+                        <div class="sev-row">
+                            <span class="sev-label badge badge-<%= sevs[i] %>"><%= sevs[i] %></span>
+                            <div class="sev-bar-track">
+                                <div class="sev-bar sev-bar-<%= sevs[i] %>" style="width: <%= stats.total > 0 ? Math.round((stats.bySeverity[sevs[i]] / stats.total) * 100) : 0 %>%"></div>
+                            </div>
+                            <span class="sev-count"><%= stats.bySeverity[sevs[i]] %></span>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">By Target</div>
+                <% var targetKeys = Object.keys(stats.byTarget); %>
+                <% if (targetKeys.length === 0) { %>
+                    <p class="empty-text">No targets yet</p>
+                <% } else { %>
+                    <div class="target-list">
+                    <% for (var i = 0; i < targetKeys.length; i++) { %>
+                        <div class="target-row">
+                            <span class="target-name"><%= targetKeys[i] %></span>
+                            <span class="target-count"><%= stats.byTarget[targetKeys[i]] %></span>
+                        </div>
+                    <% } %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Recent Findings</div>
+            <% if (recentVulns.length === 0) { %>
+                <p class="empty-text">No vulnerabilities reported yet. <a href="/vulns">Add one →</a></p>
+            <% } else { %>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Severity</th>
+                            <th>Title</th>
+                            <th>Target</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% for (var i = 0; i < recentVulns.length; i++) { var v = recentVulns[i]; %>
+                            <tr class="clickable-row" onclick="location.href='/vulns/<%= v.id %>'">
+                                <td><span class="badge badge-<%= v.severity %>"><%= v.severity %></span></td>
+                                <td class="td-title"><%= v.title %></td>
+                                <td class="td-mono"><%= v.target %></td>
+                                <td><span class="status-tag status-<%= v.status %>"><%= getStatusLabel(v.status) %></span></td>
+                                <td class="td-date"><%= formatDate(v.createdAt) %></td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            <% } %>
+        </div>
+    </main>
+
+    <script src="/app.js"></script>
+</body>
+</html>
